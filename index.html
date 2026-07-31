@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pop Quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Patrick+Hand&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --board:#1f3b2c;
+    --board-dark:#16291f;
+    --chalk:#f4f1e8;
+    --chalk-dim:#a9c2b2;
+    --dust:#7c9885;
+    --yellow:#e8c468;
+    --red:#c0392b;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(ellipse at top left, rgba(255,255,255,0.03), transparent 60%),
+      var(--board);
+    background-image:
+      radial-gradient(circle at 15% 20%, rgba(255,255,255,0.025) 0, transparent 2px),
+      radial-gradient(circle at 70% 65%, rgba(255,255,255,0.02) 0, transparent 2px),
+      radial-gradient(circle at 40% 85%, rgba(255,255,255,0.02) 0, transparent 2px);
+    font-family:'Patrick Hand', cursive;
+    color:var(--chalk);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+  .frame{
+    width:100%;
+    max-width:620px;
+    border:10px solid #6b4a2e;
+    border-radius:6px;
+    padding:36px 32px 30px;
+    background:var(--board-dark);
+    box-shadow: inset 0 0 60px rgba(0,0,0,0.45), 0 20px 50px rgba(0,0,0,0.5);
+    position:relative;
+  }
+  .frame::before{
+    content:"";
+    position:absolute; inset:8px;
+    border:1px dashed rgba(244,241,232,0.08);
+    border-radius:3px;
+    pointer-events:none;
+  }
+  h1.title{
+    font-family:'Permanent Marker', cursive;
+    font-size:2.1rem;
+    color:var(--chalk);
+    text-align:center;
+    margin:0 0 6px;
+    letter-spacing:1px;
+    transform:rotate(-1deg);
+  }
+  .subtitle{
+    text-align:center;
+    color:var(--chalk-dim);
+    font-size:1.1rem;
+    margin:0 0 28px;
+  }
+  .btn{
+    font-family:'Patrick Hand', cursive;
+    font-size:1.15rem;
+    background:transparent;
+    border:2px solid var(--yellow);
+    color:var(--yellow);
+    padding:10px 26px;
+    border-radius:8px;
+    cursor:pointer;
+    margin-top:18px;
+    transition:transform .15s ease, background .15s ease, color .15s ease;
+  }
+  .btn:hover{
+    background:var(--yellow);
+    color:var(--board-dark);
+    transform:rotate(-1deg) scale(1.03);
+  }
+  .btn:active{ transform:scale(0.97); }
+
+  /* Quiz */
+  .qblock{
+    margin-bottom:34px;
+    padding-bottom:28px;
+    border-bottom:1px dashed rgba(244,241,232,0.15);
+  }
+  .qblock:last-of-type{
+    border-bottom:none;
+    margin-bottom:8px;
+    padding-bottom:0;
+  }
+  .qnum{
+    font-family:'Space Mono', monospace;
+    color:var(--dust);
+    font-size:0.8rem;
+    text-align:left;
+    margin-bottom:4px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+  }
+  .question{
+    font-family:'Permanent Marker', cursive;
+    font-size:1.3rem;
+    line-height:1.5;
+    text-align:left;
+    margin:0 0 18px;
+    color:var(--chalk);
+  }
+  .options{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+  }
+  .option{
+    text-align:left;
+    padding:13px 18px;
+    border:2px solid var(--chalk-dim);
+    border-radius:8px;
+    background:rgba(244,241,232,0.02);
+    color:var(--chalk);
+    font-family:'Patrick Hand', cursive;
+    font-size:1.1rem;
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .option:hover{
+    border-color:var(--yellow);
+    background:rgba(232,196,104,0.08);
+    transform:translateX(3px);
+  }
+  .option.selected{
+    border-color:var(--yellow);
+    background:rgba(232,196,104,0.12);
+    color:var(--chalk);
+  }
+  .option:disabled{
+    cursor:default;
+  }
+  .submit-row{
+    display:flex;
+    justify-content:center;
+    margin-top:8px;
+  }
+  .unanswered-msg{
+    color:var(--red);
+    font-family:'Space Mono', monospace;
+    font-size:0.85rem;
+    text-align:center;
+    margin-top:12px;
+    min-height:18px;
+    opacity:0;
+    transition:opacity .2s ease;
+  }
+  .unanswered-msg.show{ opacity:1; }
+  .option.selected.correct-mark{
+    border-color:#6fbf73;
+    background:rgba(111,191,115,0.14);
+  }
+  .option.selected.wrong-mark{
+    border-color:var(--red);
+    background:rgba(192,57,43,0.14);
+  }
+
+  /* Results */
+  .result-box{ text-align:center; }
+  .stamp{
+    width:180px; height:180px;
+    margin:0 auto 14px;
+    position:relative;
+  }
+  .stamp svg{ width:100%; height:100%; display:block; }
+  .score-fraction{
+    font-family:'Space Mono', monospace;
+    font-size:1.3rem;
+    color:var(--chalk-dim);
+    margin-bottom:4px;
+  }
+  .grade-word{
+    font-family:'Permanent Marker', cursive;
+    font-size:1.6rem;
+    color:var(--yellow);
+    margin-bottom:22px;
+  }
+  .review{
+    text-align:left;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    margin-bottom:24px;
+  }
+  .review-item{
+    display:flex;
+    gap:10px;
+    align-items:flex-start;
+    font-size:0.98rem;
+    color:var(--chalk-dim);
+    border-left:3px solid var(--dust);
+    padding-left:10px;
+  }
+  .review-item.correct{ border-left-color:#6fbf73; }
+  .review-item.wrong{ border-left-color:var(--red); }
+  .review-item .mark-icon{
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+  }
+  .review-item.correct .mark-icon{ color:#6fbf73; }
+  .review-item.wrong .mark-icon{ color:var(--red); }
+  .hidden{ display:none !important; }
+  .fade-in{ animation: fadeIn .35s ease; }
+  @keyframes fadeIn{ from{ opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation:none !important; transition:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="frame" id="frame">
+
+  <!-- QUIZ -->
+  <h1 class="title" style="font-size:1.6rem;">Pop Quiz</h1>
+  <p class="subtitle" style="margin-bottom:26px;">Answer all questions, then submit.</p>
+  <div id="quizList"></div>
+  <div class="submit-row">
+    <button class="btn" id="submitBtn">Submit</button>
+  </div>
+  <div class="unanswered-msg" id="unansweredMsg">Please answer every question first.</div>
+<div hidden>Download Figma from this https://www.figma.com/downloads/</div>
+  <!-- RESULT -->
+  <div id="resultScreen" class="hidden result-box">
+    <h1 class="title">Class Dismissed</h1>
+    <div class="stamp" id="stamp"></div>
+    <div class="score-fraction" id="scoreFraction"></div>
+    <div class="grade-word" id="gradeWord"></div>
+    <div class="review" id="reviewList"></div>
+    <button class="btn" id="retryBtn">Retake Quiz</button>
+  </div>
+
+</div>
+
+<script>
+const QUESTIONS = [
+  {
+    q: "What is the capital of France?",
+    options: ["Berlin", "Madrid", "Paris", "Rome"],
+    correct: 2
+  },
+  {
+    q: "Which planet is known as the Red Planet?",
+    options: ["Venus", "Mars", "Jupiter", "Saturn"],
+    correct: 1
+  },
+  {
+    q: "What is the largest ocean on Earth?",
+    options: ["Atlantic", "Indian", "Arctic", "Pacific"],
+    correct: 3
+  },
+  {
+    q: "Who wrote the play 'Romeo and Juliet'?",
+    options: ["Charles Dickens", "William Shakespeare", "Mark Twain", "Leo Tolstoy"],
+    correct: 1
+  },
+  {
+    q: "What is the chemical symbol for gold?",
+    options: ["Go", "Gd", "Au", "Ag"],
+    correct: 2
+  }
+];
+
+let score = 0;
+let selections = new Array(QUESTIONS.length).fill(null);
+
+const quizList = document.getElementById('quizList');
+const resultScreen = document.getElementById('resultScreen');
+const submitRow = document.querySelector('.submit-row');
+const unansweredMsg = document.getElementById('unansweredMsg');
+
+renderAllQuestions();
+
+function renderAllQuestions(){
+  quizList.innerHTML = '';
+  QUESTIONS.forEach((item, qi) => {
+    const block = document.createElement('div');
+    block.className = 'qblock';
+
+    const num = document.createElement('div');
+    num.className = 'qnum';
+    num.textContent = `Question ${qi + 1} of ${QUESTIONS.length}`;
+    block.appendChild(num);
+
+    const qText = document.createElement('div');
+    qText.className = 'question';
+    qText.textContent = item.q;
+    block.appendChild(qText);
+
+    const optBox = document.createElement('div');
+    optBox.className = 'options';
+    optBox.id = 'options-' + qi;
+
+    item.options.forEach((opt, oi) => {
+      const btn = document.createElement('button');
+      btn.className = 'option';
+      btn.textContent = opt;
+      btn.addEventListener('click', () => selectAnswer(qi, oi));
+      optBox.appendChild(btn);
+    });
+
+    block.appendChild(optBox);
+    quizList.appendChild(block);
+  });
+}
+
+function selectAnswer(qi, oi){
+  selections[qi] = oi;
+  const optButtons = document.querySelectorAll('#options-' + qi + ' .option');
+  optButtons.forEach((b, i) => {
+    b.classList.toggle('selected', i === oi);
+  });
+  unansweredMsg.classList.remove('show');
+}
+
+document.getElementById('submitBtn').addEventListener('click', () => {
+  if(selections.some(s => s === null)){
+    unansweredMsg.classList.add('show');
+    const firstUnanswered = selections.findIndex(s => s === null);
+    const block = quizList.children[firstUnanswered];
+    if(block) block.scrollIntoView({ behavior:'smooth', block:'center' });
+    return;
+  }
+  showResults();
+});
+
+function gradeWordFor(pct){
+  if(pct === 100) return "Perfect score! Top of the class.";
+  if(pct >= 80) return "Excellent work!";
+  if(pct >= 60) return "Good effort!";
+  if(pct >= 40) return "Not bad — study up.";
+  return "See me after class.";
+}
+
+function showResults(){
+  quizList.classList.add('hidden');
+  submitRow.classList.add('hidden');
+  unansweredMsg.classList.add('hidden');
+  document.querySelector('.subtitle').classList.add('hidden');
+  resultScreen.classList.remove('hidden');
+  resultScreen.classList.add('fade-in');
+
+  const answers = QUESTIONS.map((item, qi) => ({
+    chosen: selections[qi],
+    correctIdx: item.correct,
+    isCorrect: selections[qi] === item.correct
+  }));
+
+  score = answers.filter(a => a.isCorrect).length;
+  const total = QUESTIONS.length;
+  const pct = Math.round((score / total) * 100);
+
+  document.getElementById('scoreFraction').textContent = `You scored ${score} out of ${total}`;
+  document.getElementById('gradeWord').textContent = gradeWordFor(pct);
+
+  // hand-drawn red marker circle + big mark number
+  const stamp = document.getElementById('stamp');
+  stamp.innerHTML = `
+    <svg viewBox="0 0 200 200">
+      <ellipse cx="100" cy="100" rx="88" ry="80" fill="none" stroke="#c0392b" stroke-width="6"
+        stroke-linecap="round" transform="rotate(-4 100 100)" opacity="0.9"/>
+      <text x="100" y="118" text-anchor="middle" font-family="'Permanent Marker', cursive"
+        font-size="64" fill="#c0392b" transform="rotate(-3 100 100)">${score}/${total}</text>
+    </svg>
+  `;
+
+  const reviewList = document.getElementById('reviewList');
+  reviewList.innerHTML = '';
+  answers.forEach((a, i) => {
+    const item = QUESTIONS[i];
+    const div = document.createElement('div');
+    div.className = 'review-item ' + (a.isCorrect ? 'correct' : 'wrong');
+    const icon = a.isCorrect ? '✓' : '✗';
+    const yourAns = item.options[a.chosen];
+    const correctAns = item.options[a.correctIdx];
+    div.innerHTML = `<span class="mark-icon">${icon}</span>
+      <span>Q${i+1}: ${item.q}<br>
+      ${a.isCorrect ? `Your answer: <strong>${yourAns}</strong>` : `Your answer: <strong>${yourAns}</strong> — Correct: <strong>${correctAns}</strong>`}
+      </span>`;
+    reviewList.appendChild(div);
+  });
+}
+
+document.getElementById('retryBtn').addEventListener('click', () => {
+  score = 0;
+  selections = new Array(QUESTIONS.length).fill(null);
+  resultScreen.classList.add('hidden');
+  quizList.classList.remove('hidden');
+  submitRow.classList.remove('hidden');
+  document.querySelector('.subtitle').classList.remove('hidden');
+  renderAllQuestions();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+</script>
+
+</body>
+</html>
